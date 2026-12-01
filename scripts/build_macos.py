@@ -68,7 +68,7 @@ def main():
     sys.path.insert(0, str(repo))
     from e01.finder_services import SERVICE_DEFINITION
     data.update(CFBundleDisplayName="E01 小猫文件废纸篓",
-                CFBundleShortVersionString="1.4.0", CFBundleVersion="5",
+                CFBundleShortVersionString="1.4.1", CFBundleVersion="6",
                 LSMinimumSystemVersion="14.0",
                 LSUIElement=True,
                 NSHighResolutionCapable=True,

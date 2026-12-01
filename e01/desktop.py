@@ -91,7 +91,9 @@ class PetWindow(QWidget):
             dx = global_point.x() - self.drag_facing_x
             # Ignore tiny horizontal jitter while dragging vertically.
             if abs(dx) >= 3:
-                self.mirrored = dx < 0
+                # User reference 1 (tail on right) for leftward dragging;
+                # reference 2 (mirrored, tail on left) for rightward dragging.
+                self.mirrored = dx > 0
                 self.drag_facing_x = global_point.x()
         screen = QApplication.screenAt(global_point) or QApplication.primaryScreen()
         point = global_point - self.drag_offset

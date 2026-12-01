@@ -12,7 +12,7 @@ from pathlib import Path
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("zip", type=Path)
-    parser.add_argument("--version", default="1.4.0")
+    parser.add_argument("--version", default="1.4.1")
     args = parser.parse_args()
     archive_path = args.zip.resolve()
     with zipfile.ZipFile(archive_path) as archive:
