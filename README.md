@@ -1,66 +1,58 @@
-# 🦖 大将怪兽摧毁 - Desktop Monster Deleter
+# E01 小猫 · 桌面文件废纸篓 v1.4
 
-这是一个充满趣味的 Windows 桌面交互应用！当你想删除电脑上的文件时，不再是单调的系统提示，而是可以召唤出一只强悍的“大将怪兽”，让他迈着嚣张的步伐走到文件跟前，一脚将文件连同垃圾桶一起踢爆粉碎！
+基于 [531149627/MonsterDeleter](https://github.com/531149627/MonsterDeleter) 适配 macOS，并接入 E01 小猫动画与桌面交互；保留原版 Windows 源码和历史提交。
 
-## ✨ 核心亮点
+先打开 `.app`，在 Finder 或桌面右键真实文件，选择「服务 → 喂给小猫」。小猫从当前位置走到右键位置旁，直接吞入并移入废纸篓，不再询问确认。选择该服务即表示同意删除本次选中的文件。
 
-- 🎯 **狙击级精准锁定**：高级半透明磨砂 UI 与红色十字狙击光标，给你沉浸式的瞄准体验。
-- 🦖 **生动的怪兽动效**：包括出场、行走、指点、踢爆、飞离等全套精心设计的逐帧动画（支持完美绿幕抠图）。
-- 💥 **硬核视听震撼**：全程伴随专属 BGM、怪兽语音以及爆破音效，删除文件也能成为一种享受。
-- 🖱️ **智能右键菜单集成**：程序只需运行一次，即可自动在 Windows 右键菜单中注册“召唤大将怪兽摧毁”选项。
-- 🚀 **指哪打哪**：在任意文件夹或桌面右击文件并召唤怪兽，它都能精确获取鼠标的绝对物理坐标，实现精准打击。
+把文件拖到小猫身上仍会弹出「确认要小猫吃掉这个文件吗？」确认框，点击「确认」才删除，「取消」保留；悬停文件名可看完整路径。左键拖动小猫可移动位置，向左拖时镜像朝左，向右拖时朝右，松手后保持朝向，纯竖直拖动不改变朝向。右键小猫可退出。运行时隐藏 Dock 图标，没有控制面板和演示入口。小猫画布为 100×87 逻辑像素（初版宽高的 25%），22 组动作、352 张透明图及取消过渡按 30 fps 播放。
 
-## 📦 如何使用（无需安装环境）
+## Finder 服务
 
-如果你拿到了打包好的 `MonsterDeleter.exe`，只需要两步：
+应用通过 `NSServices` 和 Cocoa Services provider 接收 Finder 的文件路径，不需要手工创建 Automator 快速操作。运行中的小猫记录 Finder 右键坐标，将实际选中路径与动画位置分别传入处理流程。右键位置不用于猜测文件路径。
 
-1. **注册右键菜单**：双击运行一次 `MonsterDeleter.exe`，此时屏幕会变暗并出现狙击瞄准界面，同时系统后台已自动将右键选项写入注册表。按 `Esc` 或关闭程序即可。
-2. **享受摧毁**：在桌面上或任意文件夹中，右键点击你想删除的倒霉文件，选择 **“召唤大将怪兽摧毁”**。屏幕变暗后，使用红色准星点击该文件，欣赏怪兽的表演！
+若服务未出现，先打开应用，检查「系统设置 → 键盘 → 键盘快捷键 → 服务 → 文件和文件夹」中的「喂给小猫」，再重新打开菜单。首次通过服务启动应用时，可能没收到先前右键坐标，动画使用当前鼠标附近位置；建议先启动小猫。服务也可从 Finder 顶部菜单运行，此时使用鼠标附近位置。
 
-> ⚠️ **注意**：程序实际使用了 `send2trash`（安全移至回收站）而不是彻底粉碎，所以如果你后悔了，还可以从回收站把文件捞回来。
+Qt 使用 Retina 逻辑坐标，Cocoa 坐标转换保留负坐标显示器；目标窗口在目标屏幕可用区域内约束。走路按距离持续循环，到达后自动吞吃。吞入的是程序绘制的文件图标副本，真实 Finder 图标由系统刷新。
 
-## 🛠️ 开发者指南 (Developer Guide)
+## 文件操作
 
-如果你想通过源码运行或自己修改代码，请确保你的系统上安装了 Python 3。
+`send2trash` 操作本次选中的真实路径，提交前检查文件身份。拖入目标必须显式确认；右键服务自带本次删除授权。取消、拖入未确认、文件被替换时不提交。每批仅发起一次异步操作，不重试。收到真实成功结果才播放庆祝；部分失败按每个文件显示结果，整体播放失败。被选中的是符号链接时仅处理该链接。
 
-### 1. 安装依赖
+当前任务未完成时不接收新目标。移入废纸篓后可在 Finder 恢复。原 Windows 程序保留在 `legacy_windows_main.py`，仅显式 `--legacy` 启动。
 
-```bash
-pip install -r requirements.txt
-```
+## 源码运行
 
-### 2. 本地运行测试
+Python 3.10+，macOS 原生服务依赖 PyObjC。
 
 ```bash
-# 开启手动狙击模式
-python main.py
-
-# 指定删除某个特定文件 (替换成你的文件路径)
-python main.py "C:\path\to\your\file.txt"
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python main.py
+.venv/bin/python main.py "/实际路径/文件.txt"
 ```
 
-### 3. 一键打包发布 (PyInstaller)
+已包含运行素材。`scripts/prepare_e01.py` 可从原始正式皮肤包重新生成运行资源。
 
-使用以下命令可将 Python 源码与所有的图片 (`assets/`)、音频等依赖一键打包成单文件的 `.exe` 程序：
+## 测试与打包
 
 ```bash
-pyinstaller --noconfirm --onefile --windowed --name MonsterDeleter --add-data "assets;assets" --hidden-import send2trash main.py
-```
-> **提示**: 生成的独立程序会在 `dist/MonsterDeleter.exe`。程序会在运行时自动将 `assets` 目录解压到临时路径 (`sys._MEIPASS`) 并完美加载。
-
-## 📂 项目结构
-```
-MonsterDeleter/
-│
-├── main.py                  # 核心主程序逻辑 (UI渲染、动画播放、注册表写入)
-├── register_menu.py         # (遗留/参考) 原版菜单注册脚本
-├── requirements.txt         # 运行所需依赖
-├── assets/                  # 资源目录 (打包时嵌入 exe)
-│   ├── 音频/                # bgm, 音效等
-│   └── *_transparent.png    # 优化后的高压缩比透明背景序列帧
-├── scripts/                 # 工具脚本目录 (绿幕抠图、切片等)
-└── tests/                   # 开发过程中的测试用例
+.venv/bin/python -m pip install pytest
+.venv/bin/python -m pytest tests/test_e01.py -v
+.venv/bin/python -m pip install -r requirements-build.txt
+.venv/bin/python scripts/build_macos.py
+python3 scripts/launch_macos.py
 ```
 
-## 📜 许可
-本项目仅供娱乐与学习使用。
+真实废纸篓测试仅使用系统临时目录中测试新建的 `e01-fixture-*` 文件。覆盖真实路径、连续不同目标、原生服务剪贴板、符号链接、取消、失败、单次提交、长距离行走与无控制面板。旧 Windows 测试不属于本次测试集。
+
+当前交付为 macOS 14+ Apple Silicon 应用。接收方无需 Python、Qt、PyObjC 或原始素材。Intel 需使用 x86_64 Python 重新构建。当前只有 ad-hoc 签名，未做 Apple Developer ID 公证，其他机器下载后首次打开可能需在「隐私与安全性」允许；不宣称已完成跨机器验证。
+
+## 接入结构
+
+- `e01/skin.py`：资源路径、动作、时长、事件和锚点校验。
+- `e01/animator.py`：精确计时、循环切换、过渡与事件去重。
+- `e01/workflow.py`：确认、取消、行走到达门控、异步批量操作与结果分支。
+- `e01/desktop.py`：透明小猫、拖拽、连续位移、图标绘制和简洁确认框。
+- `e01/finder_services.py`：Cocoa 原生 Finder 服务、真实文件剪贴板、右键坐标。
+- `e01/app.py`：CLI、Finder FileOpen 和服务入口。
+- `scripts/build_macos.py`、`scripts/package_macos.py`：独立应用与保留链接权限的 ZIP。
